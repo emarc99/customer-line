@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+.forge/
+.env
+.env.*
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
+
+# Local planning / working notes (kept out of public repo)
+BUILD_PLAN.md
+DEEEN_PLAN.md
+DEVPOST_VIDEO.md
+IMPROVEMENTS.md

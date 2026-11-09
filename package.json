@@ -1,0 +1,26 @@
+{
+  "name": "customer-line",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Stops a help article from being marked published when a customer sentence no longer matches the shipped Jira change.",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "forge lint"
+  },
+  "dependencies": {
+    "@forge/bridge": "7.3.0",
+    "@forge/api": "8.5.0",
+    "@forge/kvs": "2.1.2",
+    "@forge/react": "12.5.0",
+    "@forge/resolver": "2.0.2",
+    "react": "18.3.1"
+  },
+  "devDependencies": {
+    "@forge/cli": "15.1.0",
+    "@types/react": "^18.3.18",
+    "typescript": "^5.9.2",
+    "vitest": "^3.2.4"
+  }
+}
