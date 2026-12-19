@@ -1,0 +1,141 @@
+# Customer Line — Forge app for Codegeist 2026.
+# app.id below is a placeholder. After `forge login`, Emmanuel runs `forge register`
+# in this directory. That command replaces the placeholder with the real app id.
+# Do not invent an id, and do not run `forge login` from a shared or automated session.
+modules:
+  jira:issuePanel:
+    - key: customer-line-panel
+      resource: issue-panel
+      resolver:
+        function: resolver
+      render: native
+      title: Customer Line
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  jira:projectPage:
+    - key: customer-line-project
+      resource: project-page
+      resolver:
+        function: resolver
+      render: native
+      title: Customer Line
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  jira:workflowValidator:
+    - key: customer-line-publish-validator
+      name: Customer Line publish check
+      description: Blocks Publish while a customer sentence does not match the shipped
+        Jira change, or the writer has not signed the current pair.
+      function: validate-publish
+      projectTypes:
+        - company-managed
+        - team-managed
+  rovo:agent:
+    - key: customer-line-agent
+      name: Customer Line
+      description: Quotes the shipped customer sentence and the claim check. It cannot
+        declare a help article accurate.
+      prompt: resource:agent-prompts;prompts/agent-prompt.txt
+      conversationStarters:
+        - Why can't this help article be published?
+        - Which customer sentence does not match the shipped change?
+        - Propose the shipped sentence for the stale claim.
+      actions:
+        - assess-help-article
+        - explain-help-gap
+        - apply-matching-sentence
+  action:
+    - key: assess-help-article
+      name: Assess help article
+      function: assess-article-fn
+      actionVerb: GET
+      description: >
+        Read the claim table and the shipped Jira fields. Return the verdict,
+        each claim id, the exact field text, hashes, and source links. Do not
+        decide from the conversation. Call this before saying whether a claim
+        matches.
+      inputs:
+        issueKey:
+          title: Help issue key
+          type: string
+          required: true
+          description: The Jira issue key for the help article, such as HELP-4. Used only
+            to find the article. Authorization uses the signed-in user.
+    - key: explain-help-gap
+      name: Explain help gap
+      function: explain-gap-fn
+      actionVerb: GET
+      description: >
+        Return only the claims that fail, in the checker’s words, with claim
+        ids, exact field text, and links. Quote those fields. Do not add a
+        duration, a step, or a product name.
+      inputs:
+        issueKey:
+          title: Help issue key
+          type: string
+          required: true
+          description: The Jira issue key for the help article. Authorization uses the
+            signed-in user.
+    - key: apply-matching-sentence
+      name: Apply matching sentence
+      function: apply-sentence-fn
+      actionVerb: UPDATE
+      description: >
+        Store a proposed customer sentence only when it is exactly the current
+        customer-visible change field and the signed-in writer confirms that
+        field’s hash. This does not edit the Confluence page and does not mark
+        the article published.
+      inputs:
+        issueKey:
+          title: Help issue key
+          type: string
+          required: true
+          description: The Jira issue key for the help article.
+        claimId:
+          title: Claim id
+          type: string
+          required: true
+          description: The claim id whose shipped sentence is being proposed, such as ST-1.
+        proposedSentence:
+          title: Proposed sentence
+          type: string
+          required: true
+          description: The sentence to store. It is accepted only when it equals the
+            shipped field after the checker normalizes whitespace.
+        confirmedFieldHash:
+          title: Confirmed field hash
+          type: string
+          required: true
+          description: The field hash returned by the assess action. The writer confirms
+            this hash. A mismatched hash is rejected.
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: validate-publish
+      handler: index.validatePublish
+    - key: assess-article-fn
+      handler: index.assessHelpArticle
+    - key: explain-gap-fn
+      handler: index.explainHelpGap
+    - key: apply-sentence-fn
+      handler: index.applyMatchingSentence
+resources:
+  - key: issue-panel
+    path: src/frontend/issue-panel.jsx
+  - key: project-page
+    path: src/frontend/project-page.jsx
+  - key: agent-prompts
+    path: resources/agent
+app:
+  runtime:
+    name: nodejs24.x
+  id: ari:cloud:ecosystem::app/f91aad62-9942-4bf4-9cad-8e79d7a7c981
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+    - read:page:confluence
+    - read:space:confluence
+  # Not requested, because this build does not use them:
+  # write:jira-work and write:page:confluence — the app does not edit Jira or Confluence.
+  # read:jira-user — the signed-in account id comes from Forge context.
+  # read:graph:issue:jira and read:graph:page:confluence — Teamwork Graph is not called.
+  # Add those graph scopes only after a real persisted query is wired. Do not add them to look enrolled.
